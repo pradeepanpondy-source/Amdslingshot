@@ -4,7 +4,19 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>amdslingshot</title>
+    <title>ShopSphere - Premium E-commerce</title>
+    <!-- Tailwind CDN for instant no-build styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+            colors: { brand: { DEFAULT: '#3b82f6', dark: '#2563eb' } }
+          }
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

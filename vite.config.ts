@@ -8,14 +8,6 @@ export default defineConfig({
     alias: { '@': path.resolve(__dirname, './src') },
   },
   build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore', 'firebase/storage'],
-          vendor: ['react', 'react-dom', 'react-router-dom', 'zustand'],
-        },
-      },
-    },
     chunkSizeWarningLimit: 600,
   },
   test: {
