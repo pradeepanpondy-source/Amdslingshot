@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helper functions ──────────────────────────────────────────────────
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function validUserData() {
+      let d = request.resource.data;
+      return d.email is string &&
+             d.displayName is string &&
+             d.role in ['user', 'admin'];
+    }
+
+    // ── Users ─────────────────────────────────────────────────────────────
+
+    match /users/{userId} {
+      allow read:   if isOwner(userId) || isAdmin();
+      allow create: if isSignedIn() && request.auth.uid == userId && validUserData();
+      allow update: if (isOwner(userId) && !request.resource.data.keys().hasAny(['role']))
+                    || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ── Products ──────────────────────────────────────────────────────────
+
+    match /products/{productId} {
+      allow read:   if true;  // Public read
+      allow create: if isAdmin()
+                    && request.resource.data.price is number
+                    && request.resource.data.price > 0
+                    && request.resource.data.stock is int
+                    && request.resource.data.stock >= 0;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ── Cart ──────────────────────────────────────────────────────────────
+
+    match /carts/{userId}/items/{itemId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // ── Orders ────────────────────────────────────────────────────────────
+
+    match /orders/{orderId} {
+      // Users can read their own orders; admin can read all
+      allow read: if isSignedIn() &&
+                   (resource.data.userId == request.auth.uid || isAdmin());
+
+      // Users can create orders for themselves only
+      allow create: if isSignedIn()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.paymentMethod == 'cod'
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.total is number
+                    && request.resource.data.total > 0;
+
+      // Only admin can update orders (e.g., change status)
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}
